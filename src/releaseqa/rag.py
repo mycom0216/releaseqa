@@ -1,0 +1,100 @@
+"""검색 -> 근거 줄 추출 -> 인용 포함 답변. 근거가 약하면 기권. 버전 질의는 결정적으로 처리."""
+from __future__ import annotations
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+
+from .bm25 import BM25, tokenize
+from .chunker import Chunk, load_chunks
+from .queries import route
+from .version import fmt
+
+DEFAULT_DATA = Path(__file__).resolve().parents[2] / "data" / "releases"
+ABSTAIN_MSG = "릴리스 노트에서 근거를 찾지 못했습니다. 담당자에게 문의하세요."
+
+
+@dataclass
+class Citation:
+    chunk_id: str
+    version: str
+    date: str
+    category: str
+    score: float | None = None
+
+
+@dataclass
+class Answer:
+    question: str
+    abstained: bool
+    mode: str            # "deterministic" | "retrieval" | "abstain"
+    text: str
+    coverage: float | None = None
+    citations: list[Citation] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def render(chunks: list[Chunk]) -> str:
+    if not chunks:
+        return "조건에 해당하는 변경이 없습니다."
+    return "\n\n".join(f"[{c.id} · {c.date}]\n{c.text}" for c in chunks)
+
+
+class ReleaseQA:
+    def __init__(self, chunks: list[Chunk], min_coverage: float = 0.2, top_k: int = 3):
+        self.chunks, self.min_coverage, self.top_k = chunks, min_coverage, top_k
+        self.index = BM25([f"{c.version_str} {c.category} {c.text}" for c in chunks])
+
+    @classmethod
+    def from_dir(cls, path: str | Path = DEFAULT_DATA, **kw) -> "ReleaseQA":
+        return cls(load_chunks(path), **kw)
+
+    @staticmethod
+    def _cite(c: Chunk, score: float | None = None) -> Citation:
+        return Citation(c.id, c.version_str, c.date, c.category,
+                        None if score is None else round(score, 3))
+
+    def deterministic(self, question: str) -> Answer | None:
+        r = route(question, self.chunks)
+        if r is None:
+            return None
+        kind, payload = r
+        if kind == "unknown_version":
+            return Answer(question, True, "abstain",
+                          f"{fmt(payload)} 버전은 릴리스 노트에 없습니다.")
+        return Answer(question, False, "deterministic", render(payload),
+                      None, [self._cite(c) for c in payload])
+
+    def _coverage(self, q_tokens: list[str], idx: int) -> float:
+        """질의 용어 중 이 청크가 덮는 IDF 가중 비율. 코퍼스에 없는 용어는 미충족으로 계산."""
+        uniq = set(q_tokens)
+        total = sum(self.index.idf(t) for t in uniq)
+        hit = sum(self.index.idf(t) for t in uniq if t in self.index.tf[idx])
+        return hit / total if total else 0.0
+
+    def ask(self, question: str) -> Answer:
+        det = self.deterministic(question)
+        if det is not None:
+            return det
+        hits = self.index.search(question, self.top_k)
+        if not hits:
+            return Answer(question, True, "abstain", ABSTAIN_MSG, 0.0)
+        q = tokenize(question)
+        cov = self._coverage(q, hits[0][0])
+        if cov < self.min_coverage:
+            return Answer(question, True, "abstain", ABSTAIN_MSG, round(cov, 3))
+        cites = [self._cite(self.chunks[i], s) for i, s in hits]
+        return Answer(question, False, "retrieval", self._compose(q, hits[:2]),
+                      round(cov, 3), cites)
+
+    def _compose(self, q: list[str], hits: list[tuple[int, float]]) -> str:
+        qs, parts = set(q), []
+        for i, _ in hits:
+            c = self.chunks[i]
+            lines = [l for l in c.text.splitlines() if l.strip()]
+            scored = [(len(qs & set(tokenize(l))), n, l) for n, l in enumerate(lines)]
+            top = sorted(scored, key=lambda x: (-x[0], x[1]))[:3]
+            picked = [l for ov, _, l in sorted(top, key=lambda x: x[1]) if ov > 0]
+            if picked:
+                parts.append(f"[{c.id} · {c.date}]\n" + "\n".join(picked))
+        return "\n\n".join(parts) or ABSTAIN_MSG

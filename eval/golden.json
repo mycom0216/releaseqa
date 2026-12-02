@@ -1,0 +1,19 @@
+[
+  {"question": "환불 API는 어느 버전에서 추가됐나요?", "expect": ["v1.4.0#Added"]},
+  {"question": "웹훅 재시도 횟수는 몇 번으로 바뀌었나요?", "expect": ["v1.3.0#Changed"]},
+  {"question": "주문 상태 shipped 이름이 바뀐 건 언제인가요?", "expect": ["v1.4.0#Breaking"]},
+  {"question": "v1.2 이후 Breaking 변경은?", "expect": ["v1.4.0#Breaking", "v1.6.0#Breaking", "v1.7.0#Breaking"], "exact": true},
+  {"question": "offset 파라미터는 언제 제거됐나요?", "expect": ["v1.6.0#Breaking"]},
+  {"question": "파이썬 SDK는 언제 지원이 시작됐나요?", "expect": ["v1.3.0#Added"]},
+  {"question": "감사 로그 보관 기간은 얼마로 늘었나요?", "expect": ["v1.5.0#Changed"]},
+  {"question": "SHA-1 서명 지원이 제거된 버전은?", "expect": ["v1.6.0#Removed"]},
+  {"question": "v1.4.0에서 제거된 것은?", "expect": ["v1.4.0#Removed"], "exact": true},
+  {"question": "v1.1.0 이후 v1.3.0 이하 Fixed 항목은?", "expect": ["v1.1.1#Fixed", "v1.3.0#Fixed"], "exact": true},
+  {"question": "환불 금액 반올림 버그는 어디서 고쳐졌나요?", "expect": ["v1.5.0#Fixed"]},
+  {"question": "다중 통화는 언제 지원되나요?", "expect": ["v1.7.0#Added"]},
+  {"question": "배치 주문은 최대 몇 건까지 만들 수 있나요?", "expect": ["v1.3.0#Added"]},
+  {"question": "Orbit의 월 구독 요금은 얼마인가요?", "expect": null},
+  {"question": "Kubernetes 배포 방법을 알려줘", "expect": null},
+  {"question": "점심 메뉴 추천해줘", "expect": null},
+  {"question": "v9.9.9에서 추가된 기능은?", "expect": null}
+]

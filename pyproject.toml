@@ -1,0 +1,12 @@
+[project]
+name = "releaseqa"
+version = "0.1.0"
+description = "ReleaseQA - 릴리스 노트 질의 RAG (근거 인용 + 기권 + 결정적 버전 범위 질의)"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+releaseqa = "releaseqa.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
