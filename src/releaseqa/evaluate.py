@@ -8,6 +8,7 @@ from .rag import ReleaseQA
 DEFAULT_GOLDEN = Path(__file__).resolve().parents[2] / "eval" / "golden.json"
 
 
+# 정해 둔 질문과 예상 근거를 같은 평가셋으로 반복해, 검색 계수나 버전 해석을 바꾼 뒤 이전 동작과 비교할 수 있게 한다.
 def run_eval(qa: ReleaseQA, golden_path: str | Path = DEFAULT_GOLDEN) -> dict:
     items = json.loads(Path(golden_path).read_text(encoding="utf-8"))
     ans = [i for i in items if i["expect"]]

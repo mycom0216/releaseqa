@@ -31,6 +31,7 @@ def parse_notes(text: str) -> list[Chunk]:
     cat: str | None = None
     buf: list[str] = []
 
+    # 한 청크는 한 버전의 한 분류에 속한다. 분류가 바뀔 때 이전 본문을 먼저 확정해야, 인용에 표시되는 버전·분류와 실제 변경점이 맞는다.
     def flush() -> None:
         body = "\n".join(buf).strip()
         if ver is not None and cat is not None and body:

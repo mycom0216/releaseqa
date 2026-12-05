@@ -65,6 +65,7 @@ class ReleaseQA:
         return Answer(question, False, "deterministic", render(payload),
                       None, [self._cite(c) for c in payload])
 
+    # 검색 점수와 별도로 핵심 질문어를 근거가 얼마나 설명하는지 비율로 구한다. 점수가 있다고 해서 충분히 근거 있는 답이라는 뜻은 아니다.
     def _coverage(self, q_tokens: list[str], idx: int) -> float:
         """질의 용어 중 이 청크가 덮는 IDF 가중 비율. 코퍼스에 없는 용어는 미충족으로 계산."""
         uniq = set(q_tokens)
@@ -72,6 +73,7 @@ class ReleaseQA:
         hit = sum(self.index.idf(t) for t in uniq if t in self.index.tf[idx])
         return hit / total if total else 0.0
 
+    # 버전 조건이 분명한 질문은 정확한 필터 경로를 우선하고, 그 경로가 적용되지 않을 때만 텍스트 검색으로 관련 문단을 찾는다.
     def ask(self, question: str) -> Answer:
         det = self.deterministic(question)
         if det is not None:

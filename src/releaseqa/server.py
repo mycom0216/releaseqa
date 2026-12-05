@@ -22,6 +22,7 @@ async function go(e) {
 </script>"""
 
 
+# 서버와 CLI가 같은 ReleaseQA 객체의 규칙과 검색 방법을 사용한다. HTTP 계층은 질의 인자를 받고 JSON으로 바꾸는 경계에 머문다.
 def make_handler(qa: ReleaseQA):
     class H(BaseHTTPRequestHandler):
         def do_GET(self):

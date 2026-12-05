@@ -45,6 +45,7 @@ def select(chunks: list[Chunk], *, after: Version | None = None, ge: Version | N
     if category is not None and category not in CATEGORIES:
         raise ValueError(f"알 수 없는 분류: {category}")
     out = []
+    # 네 가지 경계 조건을 모두 만족하는 청크만 남긴다. 하한·상한과 포함 여부는 다르므로 내부에서 하나의 뭉뚱그린 범위 비교로 합치지 않는다.
     for c in chunks:
         v = c.version
         if after is not None and not v > after:
@@ -63,6 +64,7 @@ def select(chunks: list[Chunk], *, after: Version | None = None, ge: Version | N
 
 def between(chunks: list[Chunk], a: Version, b: Version,
             category: str | None = None) -> list[Chunk]:
+    # 사용자가 뒤쪽 버전을 먼저 말해도 범위 방향을 똑같이 해석한다. 프로젝트에서 정한 구간은 낮은 버전 제외, 높은 버전 포함이다.
     lo, hi = sorted((a, b))
     return select(chunks, after=lo, le=hi, category=category)
 
@@ -102,6 +104,7 @@ def route(question: str, chunks: list[Chunk]):
     distinct = sorted({v[2] for v in vers})
     if any(w in t for w in _BETWEEN_WORDS) and len(distinct) >= 2:
         return "found", between(chunks, distinct[0], distinct[-1], cat)
+    # 버전이 명시되고 해석 가능한 범위가 있으면 검색 순위로 추측하지 않는다. 명시된 숫자 경계를 먼저 적용해야 결과에 범위 밖 항목이 섞이지 않는다.
     cons = _constraints(question, vers)
     if cons:
         return "found", select(chunks, **cons, category=cat)
