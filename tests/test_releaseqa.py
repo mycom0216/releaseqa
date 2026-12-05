@@ -88,6 +88,7 @@ class TestQueries(unittest.TestCase):
         self.assertEqual(ids(select(self.chunks, before=parse("v1.2.0"), category="Fixed")),
                          ["v1.1.0#Fixed", "v1.1.1#Fixed"])
 
+    # 인접한 버전 범위를 이어 붙일 때 경계 릴리스가 두 번 집계되지 않도록 하한과 상한을 다르게 처리한다.
     def test_between_lower_exclusive_upper_inclusive(self):
         got = ids(between(self.chunks, parse("v1.1.0"), parse("v1.3.0"), "Fixed"))
         self.assertEqual(got, ["v1.1.1#Fixed", "v1.3.0#Fixed"])
@@ -119,6 +120,7 @@ class TestQueries(unittest.TestCase):
     def test_route_unknown_version(self):
         self.assertEqual(route("v9.9.9에서 추가된 기능은?", self.chunks), ("unknown_version", (9, 9, 9)))
 
+    # 버전 조건을 읽을 수 있는 질문만 구조화 조회로 보낸다. 버전 번호를 지어내지 않고 일반 검색으로 건넨다.
     def test_route_without_version_goes_to_rag(self):
         self.assertIsNone(route("환불 API는 언제 추가됐나요?", self.chunks))
         self.assertIsNone(route("v1.4.0 환불 API 설명해줘", self.chunks))  # 분류·방향 키워드 없음
