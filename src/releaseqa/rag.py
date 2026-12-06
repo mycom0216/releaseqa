@@ -74,6 +74,8 @@ class ReleaseQA:
         return hit / total if total else 0.0
 
     # 버전 조건이 분명한 질문은 정확한 필터 경로를 우선하고, 그 경로가 적용되지 않을 때만 텍스트 검색으로 관련 문단을 찾는다.
+    # 정해진 규칙으로 답을 계산할 수 있는 질문과, 문서에서 관련 근거를 찾아야 하는 질문을 구분합니다.
+    # 답이 예상과 다를 때는 먼저 어느 분기를 탔는지 확인한 다음 검색 점수나 기준을 살펴보세요.
     def ask(self, question: str) -> Answer:
         det = self.deterministic(question)
         if det is not None:
